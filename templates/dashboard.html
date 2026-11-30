@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - HN Harvester</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">HN <span>Harvester</span></div>
+    <a class="keluar" href="{{ url_for('logout') }}">Keluar</a>
+  </header>
+
+  <main>
+    <h1>Data hasil scraping Hacker News</h1>
+    <p class="sub">Post, komentar, user id, tanggal, dan URL tersimpan di database SQLite.</p>
+
+    {% with pesan = get_flashed_messages() %}
+      {% for p in pesan %}<div class="pesan">{{ p }}</div>{% endfor %}
+    {% endwith %}
+
+    <section class="stats">
+      <div class="stat"><b>{{ '{:,}'.format(ringkas.total) }}</b><small>Total data</small></div>
+      <div class="stat"><b>{{ '{:,}'.format(ringkas.post) }}</b><small>Post</small></div>
+      <div class="stat"><b>{{ '{:,}'.format(ringkas.komentar) }}</b><small>Komentar</small></div>
+      <div class="stat"><b>{{ '{:,}'.format(ringkas.user) }}</b><small>User unik</small></div>
+    </section>
+
+    <div class="two">
+      <section class="panel">
+        <h2>Ambil data baru</h2>
+        <form class="row" method="post" action="{{ url_for('scrape') }}">
+          <label>Kategori
+            <select name="kategori">
+              <option value="top">Teratas</option>
+              <option value="new">Terbaru</option>
+              <option value="best">Terbaik</option>
+              <option value="ask">Ask HN</option>
+              <option value="show">Show HN</option>
+            </select>
+          </label>
+          <label>Jumlah post (maks 100)
+            <input type="number" name="jumlah" value="10" min="1" max="100">
+          </label>
+          <button type="submit" {% if status.berjalan %}disabled{% endif %}>Mulai scraping</button>
+        </form>
+        <p class="sub" style="margin:10px 0 0">
+          Status: {{ status.pesan }}
+          {% if ringkas.terakhir %}<br>Data terakhir diambil: {{ ringkas.terakhir.replace('T', ' ') }}{% endif %}
+        </p>
+      </section>
+
+      <section class="panel">
+        <h2>User paling aktif</h2>
+        {% if teraktif %}
+        <table>
+          {% for u in teraktif %}
+          <tr>
+            <td><a href="{{ url_for('dashboard', user=u.user_id) }}">{{ u.user_id }}</a></td>
+            <td>{{ u.jumlah }} item</td>
+          </tr>
+          {% endfor %}
+        </table>
+        {% else %}<p class="kosong">Belum ada data.</p>{% endif %}
+      </section>
+    </div>
+
+    <section class="panel">
+      <form class="row" method="get" action="{{ url_for('dashboard') }}">
+        <label>Cari kata
+          <input name="q" value="{{ q }}" placeholder="judul atau isi komentar">
+        </label>
+        <label>Jenis
+          <select name="tipe">
+            <option value="" {% if not tipe %}selected{% endif %}>Semua</option>
+            <option value="post" {% if tipe=='post' %}selected{% endif %}>Post</option>
+            <option value="komentar" {% if tipe=='komentar' %}selected{% endif %}>Komentar</option>
+          </select>
+        </label>
+        <label>User id
+          <input name="user" value="{{ user }}" placeholder="username">
+        </label>
+        <button type="submit">Terapkan filter</button>
+        <a class="btn sekunder" href="{{ url_for('export', q=q, tipe=tipe, user=user) }}">Unduh CSV</a>
+      </form>
+    </section>
+
+    <section class="panel">
+      <p class="sub" style="margin:0 0 10px">{{ '{:,}'.format(total) }} data ditemukan</p>
+      <div class="tabel-wrap">
+        <table>
+          <thead>
+            <tr><th>Jenis</th><th>User id</th><th>Judul / isi</th><th>Skor</th><th>Tanggal</th><th>URL</th></tr>
+          </thead>
+          <tbody>
+          {% for r in rows %}
+            <tr>
+              <td><span class="tag {{ r.tipe }}">{{ r.tipe }}</span></td>
+              <td>{{ r.user_id or '-' }}</td>
+              <td class="teks">
+                {% if r.judul %}<strong>{{ r.judul }}</strong><br>{% endif %}
+                {% if r.teks %}<span class="ringkas">{{ r.teks }}</span>{% endif %}
+              </td>
+              <td>{{ r.skor if r.skor is not none else '-' }}</td>
+              <td>{{ r.tanggal.replace('T', ' ') if r.tanggal else '-' }}</td>
+              <td>
+                <a href="{{ r.link_hn }}" target="_blank" rel="noopener">Buka di HN</a>
+                {% if r.url %}<br><a href="{{ r.url }}" target="_blank" rel="noopener">Artikel</a>{% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="kosong">Belum ada data. Klik "Mulai scraping" di atas.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="paging">
+        {% if halaman > 1 %}
+          <a href="{{ url_for('dashboard', q=q, tipe=tipe, user=user, hal=halaman-1) }}">Sebelumnya</a>
+        {% endif %}
+        <span>Halaman {{ halaman }} dari {{ jml_hal }}</span>
+        {% if halaman < jml_hal %}
+          <a href="{{ url_for('dashboard', q=q, tipe=tipe, user=user, hal=halaman+1) }}">Berikutnya</a>
+        {% endif %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>
