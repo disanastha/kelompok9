@@ -6,7 +6,7 @@ Dibuat untuk memenuhi tugas kelompok mata kuliah **Sistem dan Teknik Informasi**
 
 ## Anggota Kelompok 9
 1. **Nabila Rahayu Rosdiana Putri** (`@rdianap`) – Tampilan HTML (`templates/login.html`, `templates/dashboard.html`)
-2. **Disanastha** (`@disanastha`) – Scraper, Database SQLite & Flask (`scraper.py`, `database.py`, `app.py`, `requirements.txt`)
+2. **Disa Nastha Gesiya** (`@disanastha`) – Scraper, Database SQLite & Flask (`scraper.py`, `database.py`, `app.py`, `requirements.txt`)
 3. **Winana Sasya Nurlaela** (`@winanasasya11`) – CSS Styling, Pengujian & Dokumentasi (`static/style.css`, `README.md`, Laporan)
 
 ## Fitur
