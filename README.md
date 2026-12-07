@@ -12,7 +12,7 @@ Dibuat untuk memenuhi tugas kelompok mata kuliah **Sistem dan Teknik Informasi**
 ## Fitur
 - Mengambil data *Top Stories* dan komentar dari API publik Hacker News (judul, URL, `user_id`, isi komentar tanpa tag HTML, skor, dan waktu posting).
 - Menyimpan data ke file database SQLite (`data.db`) agar tidak hilang saat aplikasi ditutup.
-- Halaman login untuk membatasi akses masuk ke dashboard.
+- Halaman login untuk membatasi akses masuk ke dashboard (https://hnscraping.pythonanywhere.com/).
 - Dashboard untuk melihat daftar data, mencari kata kunci tertentu, dan menjalankan ulang proses scraping langsung dari browser.
 
 ## Susunan File
