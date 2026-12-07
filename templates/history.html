@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Riwayat Terhapus - HN Harvester</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f6f6ef; color: #222; margin: 0; padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; text-decoration: none; font-size: 14px; font-weight: 500; display: inline-block; }
+    .btn-back { background: #333; color: #fff; }
+    .btn-restore { background: #16a34a; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .flash { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 10px 14px; margin-bottom: 16px; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; vertical-align: top; }
+    th { background: #ff6600; color: #fff; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #e5e7eb; }
+    .pagination { margin-top: 16px; display: flex; gap: 8px; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <h2>Riwayat Terhapus ({{ total }} item)</h2>
+      <div class="actions">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-back">&larr; Kembali ke Dashboard</a>
+        {% if total > 0 %}
+        <form action="{{ url_for('pulihkan_semua') }}" method="POST" style="display:inline;">
+          <button type="submit" class="btn btn-restore">Pulihkan Semua</button>
+        </form>
+        <form action="{{ url_for('kosongkan_history') }}" method="POST" style="display:inline;"
+              onsubmit="return confirm('Hapus permanen semua data di riwayat? Data tidak bisa dikembalikan lagi.');">
+          <button type="submit" class="btn btn-danger">Kosongkan Permanen</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="flash">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Tipe</th>
+          <th>User</th>
+          <th>Judul / Isi</th>
+          <th>Dihapus Pada</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td><span class="badge">{{ r.tipe }}</span></td>
+          <td>{{ r.user_id or '-' }}</td>
+          <td>{{ (r.judul or r.teks or '-')[:120] }}</td>
+          <td>{{ r.dihapus_pada }}</td>
+          <td style="white-space: nowrap;">
+            <form action="{{ url_for('pulihkan', item_id=r.id) }}" method="POST" style="display:inline;">
+              <button type="submit" class="btn btn-restore btn-sm">Pulihkan</button>
+            </form>
+            <form action="{{ url_for('hapus_permanen', item_id=r.id) }}" method="POST" style="display:inline;"
+                  onsubmit="return confirm('Hapus permanen item ini?');">
+              <button type="submit" class="btn btn-danger btn-sm">Hapus Permanen</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" style="text-align:center; padding: 24px; color: #666;">
+            Belum ada data di riwayat terhapus.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if jml_hal > 1 %}
+    <div class="pagination">
+      {% if halaman > 1 %}
+        <a href="{{ url_for('history', hal=halaman-1) }}" class="btn btn-back btn-sm">Sebelumnya</a>
+      {% endif %}
+      <span>Halaman {{ halaman }} dari {{ jml_hal }}</span>
+      {% if halaman < jml_hal %}
+        <a href="{{ url_for('history', hal=halaman+1) }}" class="btn btn-back btn-sm">Berikutnya</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</body>
+</html>
