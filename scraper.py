@@ -7,7 +7,7 @@ from datetime import datetime
 
 import requests
 
-from database import init_db, simpan_banyak
+from database import ambil_post_ids, ambil_post_lama, init_db, simpan_banyak
 
 BASE = "https://hacker-news.firebaseio.com/v0"
 KATEGORI = {
@@ -89,28 +89,44 @@ def scrape_post(post_id, pool):
     return len(hasil)
 
 
-def main(jumlah=20, kategori="top", pekerja=8, jeda=0.3):
+def main(jumlah=20, kategori="top", pekerja=5, jeda=0.2, perbarui_lama=3):
     init_db()
     ids = ambil_json(KATEGORI[kategori])
     if not ids:
         log("Tidak bisa mengambil daftar post. Cek koneksi internet.")
         return 0
-    ids = ids[:jumlah]
-    log(f"Mulai scraping {len(ids)} post ({kategori})")
+
+    sudah_ada = ambil_post_ids()
+
+    # 1. Cari sejumlah `jumlah` post BARU yang belum ada di database
+    ids_baru = [pid for pid in ids if pid not in sudah_ada][:jumlah]
+
+    # 2. Ambil beberapa post LAMA untuk diperbarui skor & komentarnya
+    ids_update = [pid for pid in ambil_post_lama(perbarui_lama) if pid not in ids_baru]
+
+    target_ids = ids_baru + ids_update
+    log(
+        f"Mulai scraping {len(ids_baru)} post baru + "
+        f"{len(ids_update)} update post lama ({kategori})"
+    )
+
     total = 0
     with ThreadPoolExecutor(max_workers=pekerja) as pool:
-        for n, pid in enumerate(ids, 1):
+        for n, pid in enumerate(target_ids, 1):
+            label = "BARU" if pid in ids_baru else "UPDATE"
             jml = scrape_post(pid, pool)
             total += jml
-            log(f"({n}/{len(ids)}) post {pid}: {jml} item tersimpan")
+            log(f"({n}/{len(target_ids)}) [{label}] post {pid}: {jml} item tersimpan")
             time.sleep(jeda)
-    log(f"Selesai. Total {total} item tersimpan.")
+
+    log(f"Selesai. Total {total} item diproses ({len(ids_baru)} post baru).")
     return total
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description="Scraper Hacker News")
-    p.add_argument("--jumlah", type=int, default=20, help="jumlah post (default 20)")
+    p.add_argument("--jumlah", type=int, default=20, help="jumlah post baru (default 20)")
     p.add_argument("--kategori", choices=KATEGORI.keys(), default="top")
+    p.add_argument("--update-lama", type=int, default=3, help="jumlah post lama yang di-refresh")
     a = p.parse_args()
-    main(a.jumlah, a.kategori)
+    main(a.jumlah, a.kategori, perbarui_lama=a.update_lama)
